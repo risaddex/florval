@@ -44,6 +44,12 @@ String _escapeDocComment(String text) {
   if (result.startsWith('///')) {
     result = result.substring(3).trimLeft();
   }
+  // Envolve sequências `<...>` em backticks para não disparar o lint
+  // `unintended_html_in_doc_comment` (ex.: descrições com `Paged<T>`).
+  result = result.replaceAllMapped(
+    RegExp(r'`[^`]*`|(<[^>\s][^>]*>)'),
+    (m) => m.group(1) == null ? m.group(0)! : '`${m.group(1)}`',
+  );
   return result;
 }
 

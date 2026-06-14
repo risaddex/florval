@@ -84,10 +84,12 @@ void main() {
       expect(buffer.toString(), isEmpty);
     });
 
-    test('handles description with special characters', () {
+    test('wraps angle-bracket sequences in backticks (avoids HTML lint)', () {
       final buffer = StringBuffer();
       writeDocComment(buffer, description: 'Value <T> & stuff');
-      expect(buffer.toString(), '/// Value <T> & stuff\n');
+      // `<T>` é envolvido em backticks p/ não disparar
+      // unintended_html_in_doc_comment; `&` é inofensivo e fica como está.
+      expect(buffer.toString(), '/// Value `<T>` & stuff\n');
     });
 
     test('strips existing /// prefix from description', () {

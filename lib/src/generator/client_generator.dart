@@ -229,12 +229,15 @@ class ClientGenerator {
       } else {
         buffer.writeln(',');
         buffer.write('        data: body');
+        // Null-guard quando o body é opcional (param nullable).
+        final access = body.isRequired ? '' : '?';
         if (body.type.isList &&
             body.type.itemType != null &&
             !body.type.itemType!.isPrimitive) {
-          buffer.write('.map((e) => e.toJson()).toList()');
-        } else if (!body.type.isPrimitive) {
-          buffer.write('.toJson()');
+          buffer.write('$access.map((e) => e.toJson()).toList()');
+        } else if (!body.type.isPrimitive && !body.type.isMap) {
+          // Map/freeform body já é JSON-serializável pelo Dio — sem .toJson().
+          buffer.write('$access.toJson()');
         }
       }
     }
