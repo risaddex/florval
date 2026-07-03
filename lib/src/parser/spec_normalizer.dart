@@ -19,6 +19,46 @@ class SpecNormalizer {
     return 'unknown';
   }
 
+  /// Removes empty `{}` entries from `security` requirement arrays, at the
+  /// document root and on each operation (under `paths` and `webhooks`).
+  ///
+  /// An empty security requirement is valid OpenAPI — it marks the
+  /// operation's authentication as optional (e.g.
+  /// `security: [{}, {bearerAuth: []}]`) — but openapi_spec_plus 0.6.0
+  /// rejects it with "SecurityRequirement must have exactly one key".
+  /// florval's generator does not consume `security`, so dropping the
+  /// empty entry is lossless for code generation.
+  ///
+  /// Mutates [spec] in place. Returns `true` if any entry was removed.
+  bool removeEmptySecurityRequirements(Map<String, dynamic> spec) {
+    var changed = _stripEmptySecurityEntries(spec);
+
+    for (final section in ['paths', 'webhooks']) {
+      final items = spec[section];
+      if (items is! Map) continue;
+      for (final pathItem in items.values) {
+        if (pathItem is! Map) continue;
+        for (final operation in pathItem.values) {
+          if (operation is Map) {
+            changed = _stripEmptySecurityEntries(operation) || changed;
+          }
+        }
+      }
+    }
+
+    return changed;
+  }
+
+  bool _stripEmptySecurityEntries(Map node) {
+    final security = node['security'];
+    if (security is! List) return false;
+    final filtered =
+        security.where((entry) => !(entry is Map && entry.isEmpty)).toList();
+    if (filtered.length == security.length) return false;
+    node['security'] = filtered;
+    return true;
+  }
+
   /// Normalizes an OpenAPI 3.0 spec map to 3.1 format.
   ///
   /// Converts v3.0-specific constructs to v3.1 equivalents:
