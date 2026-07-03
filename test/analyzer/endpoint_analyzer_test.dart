@@ -23,8 +23,8 @@ void main() {
 
     test('extracts all endpoints', () {
       final result = analyzer.analyzeAll(spec.paths);
-      // GET /pets, POST /pets, GET /pets/paginated, POST /pets/{petId}/photo, PATCH /pets/{petId}/details, GET /pets/{petId}, PUT /pets/{petId}, DELETE /pets/{petId}
-      expect(result.endpoints.length, 8);
+      // GET /pets, POST /pets, GET /pets/paginated, POST /pets/{petId}/photo, POST /pets/{petId}/photos, PATCH /pets/{petId}/details, GET /pets/{petId}, PUT /pets/{petId}, DELETE /pets/{petId}
+      expect(result.endpoints.length, 9);
     });
 
     test('parses GET /pets correctly', () {
@@ -136,7 +136,7 @@ void main() {
           result.endpoints.firstWhere((e) => e.operationId == 'uploadPetPhoto');
 
       final fields = uploadPhoto.requestBody!.formFields!;
-      expect(fields.length, 2);
+      expect(fields.length, 3); // file, description, metadata
 
       final fileField = fields.firstWhere((f) => f.jsonKey == 'file');
       expect(fileField.type.dartType, 'MultipartFile');
