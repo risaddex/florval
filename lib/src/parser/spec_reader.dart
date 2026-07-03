@@ -49,6 +49,12 @@ class SpecReader {
       final rawMap = _toStringDynMap(raw);
       final version = _normalizer.detectVersion(rawMap);
 
+      // `- {}` in a `security` array (optional auth) is valid OpenAPI, but
+      // openapi_spec_plus rejects it. Strip such entries before parsing;
+      // florval's codegen ignores `security`, so this is lossless.
+      final strippedEmptySecurity =
+          _normalizer.removeEmptySecurityRequirements(rawMap);
+
       Map<String, dynamic> normalizedMap;
       switch (version) {
         case '2.0':
@@ -56,11 +62,15 @@ class SpecReader {
         case '3.0':
           normalizedMap = _normalizer.normalizeV30(rawMap);
         case '3.1':
-          // Already v3.1, parse directly
-          if (isJson) {
-            return v31.OpenAPIParser.parseJson(content);
+          if (!strippedEmptySecurity) {
+            // Already v3.1, parse directly
+            if (isJson) {
+              return v31.OpenAPIParser.parseJson(content);
+            }
+            return v31.OpenAPIParser.parseYaml(content);
           }
-          return v31.OpenAPIParser.parseYaml(content);
+          // Empty security entries were removed; parse the sanitized map.
+          normalizedMap = rawMap;
         default:
           throw SpecReaderException(
             'Cannot detect OpenAPI version from spec${path != null ? " '$path'" : ""}.\n'

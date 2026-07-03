@@ -423,6 +423,74 @@ void main() {
       expect(result['openapi'], '3.1.0');
     });
   });
+
+  group('removeEmptySecurityRequirements', () {
+    test('removes empty entries at document root and operation level', () {
+      final spec = <String, dynamic>{
+        'openapi': '3.1.0',
+        'info': {'title': 'Test', 'version': '1.0.0'},
+        'security': [
+          <String, dynamic>{},
+          {
+            'bearerAuth': <dynamic>[],
+          },
+        ],
+        'paths': {
+          '/cupons/validar': {
+            'post': <String, dynamic>{
+              'security': [
+                <String, dynamic>{},
+                {
+                  'bearerAuth': <dynamic>[],
+                },
+              ],
+              'responses': {
+                '200': {'description': 'OK'},
+              },
+            },
+          },
+        },
+      };
+
+      final changed = normalizer.removeEmptySecurityRequirements(spec);
+
+      expect(changed, isTrue);
+      expect(spec['security'], [
+        {'bearerAuth': <dynamic>[]},
+      ]);
+      final operation =
+          ((spec['paths'] as Map)['/cupons/validar'] as Map)['post'] as Map;
+      expect(operation['security'], [
+        {'bearerAuth': <dynamic>[]},
+      ]);
+    });
+
+    test('returns false and leaves spec untouched without empty entries', () {
+      final spec = <String, dynamic>{
+        'openapi': '3.1.0',
+        'info': {'title': 'Test', 'version': '1.0.0'},
+        'security': [
+          {
+            'bearerAuth': <dynamic>[],
+          },
+        ],
+        'paths': {
+          '/pets': {
+            'get': <String, dynamic>{
+              'responses': {
+                '200': {'description': 'OK'},
+              },
+            },
+          },
+        },
+      };
+
+      final changed = normalizer.removeEmptySecurityRequirements(spec);
+
+      expect(changed, isFalse);
+      expect(spec['security'], hasLength(1));
+    });
+  });
 }
 
 /// Helper to create a minimal spec with component schemas.

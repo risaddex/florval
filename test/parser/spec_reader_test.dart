@@ -56,5 +56,61 @@ void main() {
         throwsA(isA<SpecReaderException>()),
       );
     });
+
+    group('empty security requirement (optional auth)', () {
+      const specWithEmptySecurity = '''
+openapi: 3.1.0
+info:
+  title: Optional Auth API
+  version: 1.0.0
+security:
+  - {}
+  - bearerAuth: []
+paths:
+  /cupons/validar:
+    post:
+      operationId: validarCupom
+      security:
+        - {}
+        - bearerAuth: []
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                \$ref: '#/components/schemas/Cupom'
+components:
+  securitySchemes:
+    bearerAuth:
+      type: http
+      scheme: bearer
+  schemas:
+    Cupom:
+      type: object
+      properties:
+        codigo:
+          type: string
+''';
+
+      test('parses v3.1 spec with `- {}` security entries', () {
+        final spec = reader.parse(specWithEmptySecurity);
+
+        expect(spec.info.title, 'Optional Auth API');
+        final operation = spec.paths['/cupons/validar']?.post;
+        expect(operation, isNotNull);
+        expect(operation!.operationId, 'validarCupom');
+        expect(operation.responses.containsKey('200'), isTrue);
+        expect(spec.components?.schemas?.containsKey('Cupom'), isTrue);
+      });
+
+      test('keeps the non-empty security requirements', () {
+        final spec = reader.parse(specWithEmptySecurity);
+        final operation = spec.paths['/cupons/validar']!.post!;
+
+        expect(operation.security, hasLength(1));
+        expect(spec.security, hasLength(1));
+      });
+    });
   });
 }
