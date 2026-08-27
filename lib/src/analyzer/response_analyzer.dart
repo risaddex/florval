@@ -62,14 +62,16 @@ class ResponseAnalyzer {
   }) {
     if (response.content == null) return null;
 
-    final jsonContent = response.content!['application/json'];
+    final jsonContent = response.content!['application/json'] ??
+        response.content!['application/problem+json'];
     if (jsonContent == null) {
       final unsupported = response.content!.keys.toList();
       if (unsupported.isNotEmpty) {
         logger?.warn(
           'Response for ${operationId ?? "unknown"} (${statusCode ?? "?"}) '
           'has unsupported content type(s): ${unsupported.join(", ")}. '
-          'Only application/json is supported — skipping response body.');
+          'Only application/json and application/problem+json are supported — '
+          'skipping response body.');
       }
       return null;
     }

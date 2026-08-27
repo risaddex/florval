@@ -141,5 +141,44 @@ components:
       expect(type200.dartType, 'User');
       expect(type200.ref, contains('User'));
     });
+
+    test('application/problem+json response returns the referenced type', () {
+      final spec = SpecReader().parse('''
+openapi: "3.1.0"
+info:
+  title: Test
+  version: "1.0"
+paths:
+  /check-ins:
+    post:
+      operationId: createCheckIn
+      responses:
+        "409":
+          description: Conflict
+          content:
+            application/problem+json:
+              schema:
+                \$ref: '#/components/schemas/CheckinConflictProblem'
+components:
+  schemas:
+    CheckinConflictProblem:
+      type: object
+      properties:
+        code:
+          type: string
+''');
+      final resolver = RefResolver(spec);
+      final responseAnalyzer = ResponseAnalyzer(
+        resolver,
+        SchemaAnalyzer(resolver),
+      );
+
+      final result = responseAnalyzer.analyzeResponses(
+        spec.paths['/check-ins']!.post!.responses,
+        operationId: 'createCheckIn',
+      );
+
+      expect(result.responses[409]!.type!.dartType, 'CheckinConflictProblem');
+    });
   });
 }
